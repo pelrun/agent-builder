@@ -21,6 +21,13 @@ cat > /etc/profile.d/usbip.sh <<EOF
 export USBIP_HOST=${USBIP_HOST}
 EOF
 
+# Agent skill (pi discovers it via the skills setting pointing at
+# /usr/local/share/agent-notes/skills; outside ~/.pi, which pi-config's bind
+# mount masks at runtime).
+echo "Installing usbip agent skill..."
+mkdir -p /usr/local/share/agent-notes/skills
+cp -r "$(dirname "$0")/skills/usbip" /usr/local/share/agent-notes/skills/
+
 echo "usbip client installed."
 echo "Note: the host must have vhci_hcd loaded BEFORE this container is created"
 echo "  (modprobe vhci_hcd, persist via /etc/modules-load.d), and usbipd"

@@ -5,8 +5,8 @@ USERNAME=${USERNAME:-${_REMOTE_USER:-"automatic"}}
 MCP_SERVER=${MCPSERVER:-"ghidrassist"}
 
 case "${MCP_SERVER}" in
-    ghidramcp|ghidrassist) ;;
-    *) echo "(!) Unknown MCPSERVER '${MCP_SERVER}' (supported: ghidramcp, ghidrassist)" >&2; exit 1 ;;
+    ghidrassist) ;;
+    *) echo "(!) Unknown MCPSERVER '${MCP_SERVER}' (supported: ghidrassist)" >&2; exit 1 ;;
 esac
 
 set -e
@@ -138,36 +138,11 @@ if [ "${RESOLVE_VERSION}" != "none" ]; then
     GHIDRA_INSTALL_DIR="/opt/ghidra"
 
     # --- MCP server stack (option MCPSERVER) ---------------------------------
-    # ghidramcp:  bethington fork - GhidraMCP extension + python bridge (uv),
-    #             HTTP API on :8089. Pinned release built against 12.1.4.
     # ghidrassist: symgraph/GhidrAssistMCP - native MCP server extension, no
     #             bridge; HTTP on :8080 (SSE + streamable). Release assets are
     #             built per Ghidra version, so the asset matching the installed
     #             Ghidra minor version is selected dynamically.
-    if [ "${MCP_SERVER}" = "ghidramcp" ]; then
-    GHIDRA_MCP_RELEASE="v7.0.0"   # extension.properties says built for Ghidra 12.1.4;
-                                   # bump when a release targets the newer installed Ghidra
-    ghidra_mcp_ver="${GHIDRA_MCP_RELEASE#v}"
-
-    if ! command -v uv >/dev/null 2>&1; then
-        echo "Installing uv (required for the GhidraMCP bridge)..."
-        curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
-    fi
-
-    echo "Installing GhidraMCP extension ${GHIDRA_MCP_RELEASE} into /opt/ghidra..."
-    curl -fsSL "https://github.com/bethington/ghidra-mcp/releases/download/${GHIDRA_MCP_RELEASE}/GhidraMCP-${ghidra_mcp_ver}.zip" -o /tmp/GhidraMCP.zip
-    mkdir -p /opt/ghidra/Ghidra/Extensions
-    unzip -qo /tmp/GhidraMCP.zip -d /opt/ghidra/Ghidra/Extensions
-    rm -f /tmp/GhidraMCP.zip
-
-    echo "Installing ghidra_mcp_bridge ${ghidra_mcp_ver} via uv tool..."
-    bridge_wheel="/tmp/ghidra_mcp_bridge-${ghidra_mcp_ver}-py3-none-any.whl"
-    curl -fsSL "https://github.com/bethington/ghidra-mcp/releases/download/${GHIDRA_MCP_RELEASE}/ghidra_mcp_bridge-${ghidra_mcp_ver}-py3-none-any.whl" -o "${bridge_wheel}"
-    export UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin
-    uv tool install "${bridge_wheel}"
-    rm -f "${bridge_wheel}"
-
-    elif [ "${MCP_SERVER}" = "ghidrassist" ]; then
+    if [ "${MCP_SERVER}" = "ghidrassist" ]; then
         # Native MCP server extension - no separate bridge. Release assets are
         # built per Ghidra minor version (ghidra_<major.minor>_PUBLIC_...zip).
         ghidra_mm="$(printf '%s' "${RESOLVE_VERSION}" | cut -d. -f1-2)"
@@ -204,6 +179,21 @@ if [ "${RESOLVE_VERSION}" != "none" ]; then
             printf 'y\ny\n' | python3 "${PYGHIDRA_LAUNCHER}" "${GHIDRA_INSTALL_DIR}" -H >/dev/null 2>&1 \
                 || echo "(!) PyGhidra enrollment failed; run pyghidraRun once interactively" >&2
         fi
+    fi
+
+    # --- Agent skill ---------------------------------------------------------
+    # Operator procedures for driving Ghidra headlessly via ghidrassist, for
+    # pi to discover (skills setting points at /usr/local/share/agent-notes/
+    # skills). Deliberately outside ~/.pi: pi-config bind-mounts .devcontainer/
+    # pi over it at runtime, masking anything the image puts there. MCPSERVER
+    # selects the skill: one skills/<server>/ dir per stack.
+    skill_dir="$(dirname "$0")/skills/${MCP_SERVER}"
+    if [ -d "${skill_dir}" ]; then
+        echo "Installing ${MCP_SERVER} agent skill..."
+        mkdir -p /usr/local/share/agent-notes/skills
+        cp -r "${skill_dir}" /usr/local/share/agent-notes/skills/
+    else
+        echo "(i) no agent skill for MCPSERVER=${MCP_SERVER}; skipping" >&2
     fi
 fi
 

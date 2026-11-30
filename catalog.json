@@ -153,16 +153,15 @@
 				"openjdk-25-jdk"
 			],
 			"comment": "Ghidra + bundled MCP server (needs a JDK)",
-			"help": "Installs Ghidra to /opt/ghidra and sets GHIDRA_INSTALL_DIR. The MCPSERVER option picks the MCP server: 'ghidrassist' (default, native MCP server on :8080) or 'ghidramcp' (fork with bridge on :8089).",
+			"help": "Installs Ghidra to /opt/ghidra and sets GHIDRA_INSTALL_DIR. The MCPSERVER option picks the MCP server; the catalog offers ghidrassist (native MCP server on :8080).",
 			"options": {},
 			"prompts": [
 				{
 					"option": "mcpServer",
-					"prompt": "MCP server stack (ghidrassist = native extension :8080; ghidramcp = fork + bridge :8089)",
+					"prompt": "MCP server stack (ghidrassist = native extension :8080)",
 					"default": "ghidrassist",
 					"proposals": [
-						"ghidrassist",
-						"ghidramcp"
+						"ghidrassist"
 					]
 				},
 				{
@@ -456,9 +455,7 @@
 				"renode": {
 					"version": "1.17.0"
 				},
-				"ghidra": {
-					"mcpServer": "ghidramcp"
-				},
+				"ghidra": {},
 				"usbip": {}
 			},
 			"apt_groups": [
@@ -603,6 +600,41 @@
 			],
 			"extra_mounts": [
 				"source=~/Friends/ctrix/txshit,target=/workspaces/txshit,type=bind"
+			]
+		},
+		"witrn": {
+			"name": "witrn",
+			"features": {
+				"common-utils": {},
+				"pi": {
+					"version": "latest"
+				},
+				"node": {
+					"version": "26",
+					"nodeGypDependencies": true,
+					"pnpmVersion": "none"
+				},
+				"python": {
+					"version": "os-provided",
+					"installTools": false
+				},
+				"renode": {
+					"version": "1.17.0"
+				},
+				"ghidra": {
+					"version": "12.2"
+				},
+				"usbip": {}
+			},
+			"apt_groups": [
+				"core",
+				"arm-embedded"
+			],
+			"addons": [
+				"host-gateway",
+				"pi-config",
+				"git-credential-libsecret",
+				"usb-cgroup"
 			]
 		}
 	}

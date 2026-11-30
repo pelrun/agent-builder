@@ -3,6 +3,33 @@
 Historical record of notable changes. The primary docs (README.md,
 CATALOG.md, AGENTS.md) describe current state only.
 
+## 2026-11-30
+
+- Feature-carried agent skills, implemented: features may bundle
+  `skills/<name>/` (Agent Skills format); `install.sh` copies them to
+  `/usr/local/share/agent-notes/skills/` at build time, and pi-master's
+  `settings.json` gained `"skills": ["/usr/local/share/agent-notes/skills"]`
+  so pi discovers them (progressive disclosure, `/skill:name`). Features
+  must never write into `~/.pi` — the pi-config bind mount masks image
+  content. ghidra 1.5.0 installs the MCPSERVER-selected skill (dir named
+  after the server; currently `ghidrassist`); usbip 1.1.0 installs `usbip`.
+- usbip skill de-scoped from pi-master (universal master only for
+  universal content; usbip is an opt-in feature). `--sync-pi` never deletes
+  target-only files, so existing containers keep their `~/.pi/agent/skills/
+  usbip` copy — remove it manually if a name-collision warning appears
+  after a rebuild installs the feature copy.
+- ghidramcp removed entirely: the ghidra feature's wizard prompt and the
+  `MCPSERVER` option accept `ghidrassist` only (option plumbing retained),
+  the installer's bethington-fork branch (extension + uv bridge, :8089) is
+  gone, the blepoolsensor preset uses the ghidrassist default, and the
+  pi-master `ghidra` (bridge) MCP entry is gone. blepoolsensor's live
+  config still pins `MCPSERVER=ghidramcp` — its container keeps building
+  the bridge until regenerated from the preset (which now means
+  ghidrassist).
+- Fleet additions: `witrn` preset (renode, ghidra 12.2, usbip,
+  arm-embedded); silent-radio gains usbip (usb-cgroup) and a personal
+  extra mount.
+
 ## 2026-11-26
 
 - Onboarded `cisco-camera-control` as a catalog preset: common base + ghidra

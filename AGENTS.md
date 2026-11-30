@@ -140,6 +140,13 @@ were previously dropped by the wizard).
 ## Local features (`features/`)
 
 - One dir per feature; this repo is the source of truth.
+- A feature may carry `skills/<name>/` (Agent Skills format: `SKILL.md` with
+  frontmatter plus bundled files). `install.sh` copies them to
+  `/usr/local/share/agent-notes/skills/` at build time — never into `~/.pi`,
+  which the pi-config bind mount masks at runtime. pi discovers them via the
+  `skills` setting seeded from pi-master. When a feature serves multiple
+  stacks, key skill dirs by the stack option and install
+  `skills/<option-value>/` (ghidra: `MCPSERVER` selects the skill dir).
 - Bump the feature's `devcontainer-feature.json` version when behavior
   changes.
 - Propagate edits: `python3 dcgen.py --sync-features <repo>` refreshes every

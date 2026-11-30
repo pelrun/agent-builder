@@ -15,6 +15,9 @@
     "strata/qwen3.8-flash-next-iq3_xxs",
     "zai/glm-5.3"
   ],
+  "skills": [
+    "/usr/local/share/agent-notes/skills"
+  ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.89.2",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",

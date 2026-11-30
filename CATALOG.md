@@ -16,8 +16,8 @@ apt-packages entry last):
 | `pi` | local, **locked** | pi coding agent, npm global (`--ignore-scripts`); hard `requires: node` |
 | `renode` | local | portable simulator; version option |
 | `jadx` | local | dex decompiler; `requires_packages: openjdk-25-jdk` |
-| `ghidra` | local | see below |
-| `usbip` | local | usbip client + `usbip-list`/`usbip-attach`/`usbip-detach` helpers; manually attach devices shared by the host or any remote machine; creates the node in-container via mknod (no /dev/bus mount); `requires_addons: usb-cgroup` |
+| `ghidra` | local | see below; installs the MCPSERVER-selected agent skill (currently `ghidrassist`) |
+| `usbip` | local | usbip client + `usbip-list`/`usbip-attach`/`usbip-detach` helpers; manually attach devices shared by the host or any remote machine; creates the node in-container via mknod (no /dev/bus mount); installs the `usbip` agent skill; `requires_addons: usb-cgroup` |
 
 Policies:
 
@@ -26,17 +26,16 @@ Policies:
   `jdk` apt group instead.
 - **`pi` is locked** (always installed, hidden from pickers and prompts,
   version `latest`) with node as a hard feature dependency.
-- **`ghidra`** installs Ghidra plus an MCP server selected by the
-  `mcpServer` option:
+- **`ghidra`** installs Ghidra plus the ghidrassist MCP server
+  (`mcpServer` option; the catalog offers `ghidrassist` only):
 
   | Option | Stack | Transport | Notes |
   |---|---|---|---|
   | `ghidrassist` (default) | symgraph/GhidrAssistMCP — native MCP server extension, no bridge | HTTP :8080 (`/mcp` streamable + `/sse`) | release assets are built **per Ghidra minor version**; the installer picks the matching one (exact API-version match) |
-  | `ghidramcp` | bethington fork — extension + python bridge (installed via `uv tool` → `/usr/local/bin/bridge-mcp-ghidra`; uv self-provisioned at build time) | HTTP API :8089 behind the stdio bridge | pinned release v7.0.0, built against Ghidra **12.1.4** (bump when a release targets the newer Ghidra) |
 
-  Both paths: extension unpacked into `Ghidra/Extensions/` (headless
+  Path: extension unpacked into `Ghidra/Extensions/` (headless
   auto-enables), one-time PyGhidra enrollment for the target user, and a few
-  unauthenticated GitHub API calls per build. GhidrAssistMCP headless: start
+  unauthenticated GitHub API calls per build. Headless: start
   via the `GAMCPStartServerScript.java` pre-script (`analyzeHeadless ...
   -preScript GAMCPStartServerScript.java "host=127.0.0.1" "port=8080"`).
 
@@ -78,11 +77,13 @@ Default ✓ = pre-checked in the wizard.
 |---|---|
 | `agent-builder` | `polywork-mounts` (cross-repo mounts, machine-specific) |
 | `blackmagic` | arm-embedded group |
-| `blepoolsensor` | renode 1.17.0, ghidra feature (`MCPSERVER=ghidramcp`), usbip (usb-cgroup), jdk/arm-embedded/logic-analyzer groups, host-ipc, gui-bridge, ssh-mount, uv |
+| `blepoolsensor` | renode 1.17.0, ghidra feature, usbip (usb-cgroup), jdk/arm-embedded/logic-analyzer groups, host-ipc, gui-bridge, ssh-mount, uv |
 | `cisco-camera-control` | ghidra feature (default `ghidrassist` MCP), host-network, firmware/image-inspection packages (cpio, mtools, qemu-user-static, squashfs-tools, u-boot-tools) |
 | `cpc-workspace` | cpc-build group, usbip (usb-cgroup) |
 | `headunit` | ghidra + jadx 1.5.6, arm-embedded/arm-cross-binutils/android-re groups |
 | `nas-cleanup` | ssh-mount |
+| `silent-radio` | renode 1.17.0, ghidra (ghidrassist), usbip (usb-cgroup), arm-embedded/arm-cross-binutils/logic-analyzer groups, uv; extra mount |
+| `witrn` | renode 1.17.0, ghidra 12.2, usbip (usb-cgroup), arm-embedded group |
 
 \* common base in every preset: `base:trixie`, common-utils, node 26, python os-provided,
 **pi feature**, core apt group, host-gateway, pi-config, git-credential-libsecret.
@@ -96,8 +97,7 @@ universally-used ones are enabled.
 |---|---|---|
 | `zai-search`, `zai-reader`, `zai-zread`, `zai-vision` | all | **enabled** |
 | `docling` (PDF→markdown, uvx) | agent-builder, blackmagic, headunit | disabled |
-| `ghidra` (bethington bridge, :8089, `MCPSERVER=ghidramcp`) | blepoolsensor | disabled |
-| `ghidrassist` (native, :8080/mcp, `MCPSERVER=ghidrassist`) | — (default) | disabled |
+| `ghidrassist` (native, :8080/mcp, `MCPSERVER=ghidrassist`) | all ghidra containers (default) | disabled |
 | `gdb` (gdb-mcp v0.4.0) | blepoolsensor | disabled |
 | `logic-analyzer` (project-bound cwd → blepoolsensor) | blepoolsensor | disabled |
 

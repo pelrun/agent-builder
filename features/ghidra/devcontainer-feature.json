@@ -1,8 +1,8 @@
 {
 	"name": "ghidra",
 	"id": "ghidra",
-	"version": "1.4.0",
-	"description": "Installs Ghidra plus the GhidraMCP stack: extension (headless auto-enabled), MCP bridge via uv tool (/usr/local/bin/bridge-mcp-ghidra), and PyGhidra enrollment. URL resolved via the GitHub releases API.",
+	"version": "1.5.0",
+	"description": "Installs Ghidra plus the GhidrAssistMCP native MCP server extension (headless auto-enabled), PyGhidra enrollment, and the MCPSERVER-selected agent skill. URL resolved via the GitHub releases API.",
 	"documentationURL": "https://github.com/pelrun/devcontainer-features/tree/main/src/ghidra",
 	"options": {
 		"version": {
@@ -19,15 +19,13 @@
 		"mcpServer": {
 			"type": "string",
 			"enum": [
-				"ghidramcp",
 				"ghidrassist"
 			],
 			"proposals": [
-				"ghidramcp",
 				"ghidrassist"
 			],
 			"default": "ghidrassist",
-			"description": "MCP server stack: ghidramcp = bethington fork (extension + uv-installed bridge, HTTP :8089); ghidrassist = GhidrAssistMCP native extension (HTTP :8080, no bridge)."
+			"description": "MCP server stack: ghidrassist = GhidrAssistMCP native extension (HTTP :8080, no bridge)."
 		}
 	},
 	"installsAfter": [
