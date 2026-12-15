@@ -2,19 +2,28 @@
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
     "strata": {
-      "baseUrl": "http://localhost:8080/v1",
+      "baseUrl": "http://host.docker.internal:8080/v1",
       "api": "openai-completions",
-      "apiKey": "1234",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
       "models": [
         {
-          "type": "chat",
-          "id": "qwen3.8-flash-next-iq3_xxs",
-          "name": "Qwen3.8 Flash Next IQ3 XXS",
+          "id": "qwen4-35b-a3b-compact",
+          "name": "Qwen4-35B-A3B (Strata, local)",
           "reasoning": true,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
-          "contextWindow": 32000,
-          "maxTokens": 8192
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
         }
       ]
     }
