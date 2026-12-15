@@ -10,7 +10,8 @@ historical record lives in [`CHANGELOG.md`](CHANGELOG.md).
 `dcgen.py` (Python stdlib only) generates devcontainer configs for a set of
 managed repos from `catalog.json`. This repo **self-hosts**: its own
 `.devcontainer/` is generated output (gitignored) — never hand-edit it.
-Change the catalog/presets, then `python3 dcgen.py --refresh .`.
+Humans update it with `python3 dcgen.py --refresh .`; agents need explicit
+direction to run it (see the validation rules under *Editing the catalog*).
 
 ## Editing the catalog
 
@@ -19,8 +20,14 @@ presets needs no code changes. Rules:
 
 - Validate every change: `python3 dcgen.py --list` (parses the catalog and
   dumps the inventory), plus `--preset <name> --dry-run` for each affected
-  preset, and `--refresh --verify` this repo's config when touching the
-  `agent-builder` preset.
+  preset, and `--preset <name> --verify` against every checked-out repo
+  whose preset was touched. All three are read-only.
+- **Never write into a repo's `.devcontainer/` uninvoked.** `--refresh`,
+  `--sync-features`, and `--sync-pi` mutate repo checkouts and run only on
+  explicit direction in the conversation — for any repo, including this
+  one. Containers may be dormant for arbitrary periods; keeping their
+  configs in sync is the operator's call, never this agent's. When
+  `--verify` reports drift, report it and stop.
 - `locked` entries are guarantees, not defaults: always installed, hidden
   from pickers and prompts. Do not remove or weaken them.
 - Per-agent packages and mounts go straight into that agent's preset
@@ -106,6 +113,14 @@ shorthands in bind sources),
 (deliberately-disabled entries emitted as `// {...}` lines so they survive
 regeneration as documentation).
 
+Presets carry **explicit selections only**. The dependency closure
+(`requires` / `requires_addons` / `requires_packages`) is applied inside
+`build_config` on every path — wizard, preset, `--modify`, `--refresh` —
+so a preset that lists a resolvable entry (e.g. an addon that a selected
+feature auto-selects) persists stale catalog state and defeats
+regeneration. When the closure changes, presets stay untouched and the
+generated configs follow at the next refresh.
+
 ### `features_repo` / `pi_master`
 Location candidates for the features dir (one folder per feature; the
 repo's `features/` is the default candidate, joined with `src_dir`) and the
@@ -151,7 +166,9 @@ were previously dropped by the wizard).
   changes.
 - Propagate edits: `python3 dcgen.py --sync-features <repo>` refreshes every
   `./`-referenced feature in that repo in place (keeps each repo's existing
-  path style), or regenerate the repo with its preset.
+  path style), or regenerate the repo with its preset. Both write into the
+  target repo — only on explicit direction (see the validation rules
+  above); otherwise stop at the `--verify` report.
 
 ## pi config state (`.devcontainer/pi`)
 

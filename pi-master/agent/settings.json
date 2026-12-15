@@ -12,7 +12,7 @@
   ],
   "enabledModels": [
     "zai/glm-5.3-flash",
-    "strata/qwen3.8-flash-next-iq3_xxs",
+    "strata/qwen4-35b-a3b-compact",
     "zai/glm-5.3"
   ],
   "skills": [

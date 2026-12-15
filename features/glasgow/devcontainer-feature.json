@@ -1,0 +1,31 @@
+{
+	"name": "Glasgow Interface Explorer",
+	"id": "glasgow",
+	"version": "0.1.2",
+	"description": "Installs the Glasgow Interface Explorer software (pipx, from git main at build time) with the native gateware toolchain (apt yosys + nextpnr-ice40) and the libusb runtime, plus a usage skill. Attach the device with usbip-attach; requires the usbip feature.",
+	"options": {
+		"toolchain": {
+			"type": "string",
+			"default": "native",
+			"description": "Bitstream toolchain: native (apt yosys + nextpnr-ice40), yowasp (WASM builds via pip, self-contained), or none (no gateware builds)."
+		},
+		"rev": {
+			"type": "string",
+			"default": "main",
+			"description": "Git ref of GlasgowEmbedded/glasgow to install; 'main' uses whatever is current at build time (upstream has no release tags or PyPI releases)."
+		},
+		"numpy": {
+			"type": "boolean",
+			"default": false,
+			"description": "Install the numpy extra (measure/production applets, matplotlib)."
+		},
+		"http": {
+			"type": "boolean",
+			"default": false,
+			"description": "Install the http extra (aiohttp-based applets)."
+		}
+	},
+	"installsAfter": [
+		"ghcr.io/devcontainers/features/common-utils"
+	]
+}

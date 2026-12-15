@@ -1,0 +1,12 @@
+{
+	"name": "Shared host bin directory",
+	"id": "shared-bin",
+	"version": "1.0.0",
+	"description": "Puts /opt/shared-bin on the container PATH. The content is provided at runtime by the shared-bin-mount addon, which bind-mounts the host's agent-builder shared-bin directory there; this feature only guarantees the PATH target exists and is baked into the image env.",
+	"containerEnv": {
+		"PATH": "/opt/shared-bin:${PATH}"
+	},
+	"installsAfter": [
+		"ghcr.io/devcontainers/features/common-utils"
+	]
+}

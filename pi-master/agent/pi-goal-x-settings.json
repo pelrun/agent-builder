@@ -1,0 +1,10 @@
+{
+	"keybindings": {
+		"toggleAuditor": ["alt+a", "ctrl+shift+a"],
+		"dashboard": {
+			"toggleExpand": "alt+t",
+			"scrollUp": "alt+k",
+			"scrollDown": "alt+j"
+		}
+	}
+}

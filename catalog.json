@@ -77,6 +77,42 @@
 			]
 		},
 		{
+			"id": "rust",
+			"kind": "feature",
+			"ref": "ghcr.io/devcontainers/features/rust:1",
+			"default": false,
+			"comment": "Rust via rustup (cargo/rustc, minimal profile)",
+			"help": "Installs the Rust toolchain via rustup: rustc, rust-std and cargo (minimal profile) plus rustfmt and clippy. rust-analyzer and rust-src are deliberately not installed (editor-oriented; add via the components option). version is the rustup toolchain spec (latest/stable/nightly or a pinned minor); extra targets (e.g. thumbv7em-none-eabihf for Cortex-M) via the targets option. CARGO_HOME/RUSTUP_HOME live under /usr/local.",
+			"options": {
+				"version": "latest",
+				"profile": "minimal",
+				"components": "rustfmt,clippy"
+			},
+			"prompts": [
+				{
+					"option": "version",
+					"prompt": "Rust version",
+					"default": "latest",
+					"proposals": [
+						"latest",
+						"1.87",
+						"1.86",
+						"nightly"
+					]
+				},
+				{
+					"option": "profile",
+					"prompt": "rustup install profile",
+					"default": "minimal",
+					"proposals": [
+						"minimal",
+						"default",
+						"complete"
+					]
+				}
+			]
+		},
+		{
 			"id": "pi",
 			"kind": "local",
 			"default": true,
@@ -178,6 +214,54 @@
 			]
 		},
 		{
+			"id": "shared-bin",
+			"kind": "local",
+			"default": false,
+			"requires_addons": [
+				"shared-bin-mount"
+			],
+			"comment": "Shared host bin dir on PATH (/opt/shared-bin)",
+			"help": "Bind-mounts the host's agent-builder shared-bin dir (tsk, wt, ... helper scripts) to /opt/shared-bin and prepends it to PATH. The PATH is baked via the feature's containerEnv - docker expands ${PATH} at build time, so feature-installed tool paths survive. The host dir must exist before container creation: docker silently auto-creates missing bind sources as empty dirs.",
+			"installsAfter": [
+				"ghcr.io/devcontainers/features/common-utils"
+			]
+		},
+		{
+			"id": "esp-idf",
+			"kind": "local",
+			"default": false,
+			"comment": "ESP-IDF SDK in /opt (toolchains + venv in /opt/espressif)",
+			"help": "ESP-IDF installed at build time to /opt/esp-idf, toolchains and the Python venv under /opt/espressif (IDF_TOOLS_PATH baked as image env) - nothing in $HOME. version pins the git tag (v<pin>) or 'latest' clones the default branch; target is install.sh's target (esp32 covers the esp32/s2/s3/c3 family, default; 'all' installs everything). System deps self-installed by the feature (features build before the merged apt entry). Source the env with '. /opt/esp-idf/export.sh' before idf.py - never pipe export.sh through tail/head.",
+			"options": {
+				"version": "5.4.4",
+				"target": "esp32"
+			},
+			"prompts": [
+				{
+					"option": "version",
+					"prompt": "ESP-IDF version",
+					"default": "5.4.4",
+					"proposals": [
+						"5.4.4",
+						"latest"
+					]
+				},
+				{
+					"option": "target",
+					"prompt": "install.sh target",
+					"default": "esp32",
+					"proposals": [
+						"esp32",
+						"all"
+					]
+				}
+			],
+			"installsAfter": [
+				"ghcr.io/devcontainers/features/common-utils",
+				"ghcr.io/devcontainers/features/python:1"
+			]
+		},
+		{
 			"id": "usbip",
 			"kind": "local",
 			"default": false,
@@ -186,6 +270,31 @@
 			"options": {},
 			"requires_addons": [
 				"usb-cgroup"
+			]
+		},
+		{
+			"id": "glasgow",
+			"kind": "local",
+			"default": false,
+			"comment": "Glasgow Interface Explorer: pipx from git main, native yosys toolchain",
+			"help": "Installs the Glasgow software (pipx, git main at build time - upstream has no PyPI releases or tags), the apt gateware toolchain (yosys, nextpnr-ice40) and an agent skill. Attach the device first with usbip-attach -b <busid>, then 'glasgow list'. Option toolchain: native (apt, default), yowasp (WASM via pip), none. Extras numpy/http off by default; qt is not offered (headless containers).",
+			"options": {
+				"toolchain": "native"
+			},
+			"prompts": [
+				{
+					"option": "toolchain",
+					"prompt": "Glasgow bitstream toolchain",
+					"default": "native",
+					"proposals": [
+						"native",
+						"yowasp",
+						"none"
+					]
+				}
+			],
+			"requires": [
+				"usbip"
 			]
 		}
 	],
@@ -215,6 +324,8 @@
 			"comment": "ARM Cortex-M embedded toolchain + pyOCD debug",
 			"packages": [
 				"gcc-arm-none-eabi",
+				"libnewlib-arm-none-eabi",
+				"libstdc++-arm-none-eabi-newlib",
 				"binutils-arm-none-eabi",
 				"gdb-multiarch",
 				"python3-pyocd"
@@ -346,6 +457,15 @@
 			"materializes": ".devcontainer/pi"
 		},
 		{
+			"id": "pi-update-extensions",
+			"default": false,
+			"comment": "Refresh pi extensions at container create",
+			"help": "Runs 'pi update --extensions -na' once per container create (postCreateCommand): npm-refreshes the packages in ~/.pi/agent/npm/package.json. Updates land in the bind-mounted ~/.pi and stay container-local (--sync-pi never pushes target files back to pi-master). Needs registry access at create time; -na keeps the non-interactive create from hanging on an approval prompt.",
+			"postCreateCommand": {
+				"pi-update-extensions": "pi update --extensions -na"
+			}
+		},
+		{
 			"id": "ssh-mount",
 			"default": false,
 			"comment": "Bind-mount host ~/.ssh",
@@ -373,17 +493,28 @@
 			"id": "polywork-mounts",
 			"default": false,
 			"comment": "Machine-specific: mount the other repos into /workspaces",
-			"help": "Bind-mounts the host repo layout (~/github/*, ~/Projects/*) into /workspaces. Only meaningful on machines using that layout.",
+			"help": "Bind mount various devcontainers so agent-builder can inspect them.",
 			"mounts": [
 				"source=${localEnv:HOME}/github/blackmagic,target=/workspaces/blackmagic,type=bind,consistency=cached",
 				"source=${localEnv:HOME}/github/headunit,target=/workspaces/headunit,type=bind,consistency=cached",
 				"source=${localEnv:HOME}/github/cpc-workspace,target=/workspaces/cpc-workspace,type=bind,consistency=cached",
 				"source=${localEnv:HOME}/Projects/nas-cleanup,target=/workspaces/nas-cleanup,type=bind,consistency=cached",
 				"source=${localEnv:HOME}/Projects/blepoolsensor,target=/workspaces/blepoolsensor,type=bind,consistency=cached",
-				"source=${localEnv:HOME}/Projects/cisco-camera-control,target=/workspaces/cisco-camera-control,type=bind,consistency=cached"
+				"source=${localEnv:HOME}/Projects/cisco-camera-control,target=/workspaces/cisco-camera-control,type=bind,consistency=cached",
+				"source=${localEnv:HOME}/Projects/picoZ80,target=/workspaces/picoZ80,type=bind,consistency=cached"
 			],
 			"commented_mounts": [
 				"source=${localEnv:HOME}/github/esphome,target=/workspaces/esphome,type=bind,consistency=cached"
+			]
+		},
+		{
+			"id": "shared-bin-mount",
+			"default": false,
+			"hidden": true,
+			"comment": "Bind-mount host agent-builder shared-bin dir to /opt/shared-bin",
+			"help": "Auto-selected by the shared-bin feature. Source is ${localEnv:HOME}/Projects/agent-builder/shared-bin (resolved on the host at container creation); must exist on the host before container creation - docker silently auto-creates missing bind sources as empty dirs.",
+			"mounts": [
+				"source=${localEnv:HOME}/Projects/agent-builder/shared-bin,target=/opt/shared-bin,type=bind,consistency=cached"
 			]
 		},
 		{
@@ -415,7 +546,9 @@
 				"common-utils": {},
 				"node": {},
 				"python": {},
-				"pi": {}
+				"pi": {},
+				"usbip": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core"
@@ -423,6 +556,7 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
+				"pi-update-extensions",
 				"polywork-mounts",
 				"git-credential-libsecret"
 			]
@@ -433,7 +567,8 @@
 				"common-utils": {},
 				"node": {},
 				"python": {},
-				"pi": {}
+				"pi": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -442,6 +577,7 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
+				"pi-update-extensions",
 				"git-credential-libsecret"
 			]
 		},
@@ -456,7 +592,8 @@
 					"version": "1.17.0"
 				},
 				"ghidra": {},
-				"usbip": {}
+				"usbip": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -466,10 +603,10 @@
 			],
 			"addons": [
 				"host-gateway",
-				"usb-cgroup",
 				"host-ipc",
 				"gui-bridge",
 				"pi-config",
+				"pi-update-extensions",
 				"ssh-mount",
 				"uv",
 				"git-credential-libsecret"
@@ -482,7 +619,9 @@
 				"node": {},
 				"python": {},
 				"pi": {},
-				"ghidra": {}
+				"ghidra": {},
+				"glasgow": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core"
@@ -498,6 +637,7 @@
 				"host-gateway",
 				"host-network",
 				"pi-config",
+				"pi-update-extensions",
 				"git-credential-libsecret"
 			]
 		},
@@ -508,7 +648,8 @@
 				"node": {},
 				"python": {},
 				"pi": {},
-				"usbip": {}
+				"usbip": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -516,8 +657,8 @@
 			],
 			"addons": [
 				"host-gateway",
-				"usb-cgroup",
 				"pi-config",
+				"pi-update-extensions",
 				"git-credential-libsecret"
 			]
 		},
@@ -531,7 +672,8 @@
 				"ghidra": {},
 				"jadx": {
 					"jadxVersion": "1.5.6"
-				}
+				},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -542,6 +684,7 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
+				"pi-update-extensions",
 				"git-credential-libsecret"
 			]
 		},
@@ -551,7 +694,8 @@
 				"common-utils": {},
 				"node": {},
 				"python": {},
-				"pi": {}
+				"pi": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core"
@@ -559,6 +703,7 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
+				"pi-update-extensions",
 				"git-credential-libsecret",
 				"ssh-mount"
 			]
@@ -583,7 +728,8 @@
 					"mcpServer": "ghidrassist",
 					"version": "latest"
 				},
-				"usbip": {}
+				"usbip": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -594,9 +740,9 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
+				"pi-update-extensions",
 				"uv",
-				"git-credential-libsecret",
-				"usb-cgroup"
+				"git-credential-libsecret"
 			],
 			"extra_mounts": [
 				"source=~/Friends/ctrix/txshit,target=/workspaces/txshit,type=bind"
@@ -624,7 +770,8 @@
 				"ghidra": {
 					"version": "12.2"
 				},
-				"usbip": {}
+				"usbip": {},
+				"shared-bin": {}
 			},
 			"apt_groups": [
 				"core",
@@ -633,8 +780,67 @@
 			"addons": [
 				"host-gateway",
 				"pi-config",
-				"git-credential-libsecret",
-				"usb-cgroup"
+				"pi-update-extensions",
+				"git-credential-libsecret"
+			]
+		},
+		"aur": {
+			"name": "aur",
+			"features": {
+				"common-utils": {},
+				"pi": {
+					"version": "latest"
+				},
+				"node": {
+					"version": "26",
+					"nodeGypDependencies": true,
+					"pnpmVersion": "none"
+				},
+				"python": {
+					"version": "os-provided",
+					"installTools": false
+				},
+				"shared-bin": {}
+			},
+			"apt_groups": [
+				"core"
+			],
+			"addons": [
+				"host-gateway",
+				"pi-config",
+				"pi-update-extensions",
+				"git-credential-libsecret"
+			]
+		},
+		"picoz80": {
+			"name": "picoZ80",
+			"features": {
+				"common-utils": {},
+				"pi": {
+					"version": "latest"
+				},
+				"node": {
+					"version": "26",
+					"nodeGypDependencies": true,
+					"pnpmVersion": "none"
+				},
+				"python": {
+					"version": "os-provided",
+					"installTools": false
+				},
+				"usbip": {},
+				"shared-bin": {},
+				"esp-idf": {}
+			},
+			"apt_groups": [
+				"core",
+				"arm-embedded"
+			],
+			"addons": [
+				"host-gateway",
+				"pi-config",
+				"pi-update-extensions",
+				"git-credential-libsecret"
 			]
 		}
 	}

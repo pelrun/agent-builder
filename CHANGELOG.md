@@ -3,6 +3,137 @@
 Historical record of notable changes. The primary docs (README.md,
 CATALOG.md, AGENTS.md) describe current state only.
 
+## 2026-12-04
+
+- `esp-idf` added to the picoZ80 preset (catalog defaults only — version
+  5.4.4 matches the project's `dependencies.lock`, target `esp32`): the
+  container bakes the SDK at build, replacing the doc's manual setup
+  (ESP32_DEVCONTAINER_SETUP.md steps 1+2; step 3a's `/project` symlink is
+  not feature-carried — the owning agent handles project-specific wiring).
+  picoZ80's repo isn't checked out here, so no `--verify` was possible.
+- `esp-idf` feature (from the picoZ80 agent's ESP32_DEVCONTAINER_SETUP.md,
+  generalized): ESP-IDF installed at build time to `/opt/esp-idf` with
+  toolchains + venv under `/opt/espressif` (`IDF_PATH`/`IDF_TOOLS_PATH` as
+  image env — the doc's `$HOME` locations deliberately not used). Options:
+  `version` (git tag pin, default 5.4.4 = the tzpuPico
+  `dependencies.lock` pin), `target` (install.sh arg, `esp32` family
+  default, covers esp32s3). System deps
+  (ninja-build, flex, bison, ccache, libffi/libssl/libncurses-dev +
+  python3-venv, git, cmake) self-installed by the feature, glasgow-style:
+  features build before the merged apt entry, and IDF's installer needs
+  python3+venv at feature time. Opt-in; no preset selects it — wiring
+  projects is the owning agent's job.
+- `shared-bin` added to every preset (agent-builder included, where the
+  workspace bind already exposes the dir — the feature adds the canonical
+  PATH there too): each preset gains the feature explicitly; the hidden
+  `shared-bin-mount` addon still auto-attaches via `requires_addons`.
+  Existing repos pick up feature + mount at their next regeneration.
+- `shared-bin` feature + hidden `shared-bin-mount` addon: puts the host
+  agent-builder checkout's `shared-bin/` helper scripts (tsk, wt, …) on the
+  container PATH at `/opt/shared-bin`. The mount lives in the addon (catalog
+  mounts go through devcontainer.json, where `${localEnv:HOME}` substitution
+  is proven); the PATH lives in the feature's `containerEnv` — feature-level
+  env is baked as unescaped Dockerfile ENV, so docker expands `${PATH}` at
+  build against the accumulated image env. Config-level `containerEnv` would
+  NOT work: the CLI escapes `$` when baking it (verified against the
+  devcontainers CLI source, `generateContainerEnvs(..., escapeDollar=true)`),
+  so `${PATH}` from devcontainer.json survives literally. Opt-in; no preset
+  selects it yet.
+- `rust` feature added to the catalog (ghcr.io/devcontainers/features/rust:1,
+  v1.6.1): rustup toolchain pinned to version `latest`, profile `minimal`,
+  components `rustfmt,clippy` (rust-analyzer/rust-src omitted — editor
+  oriented, addable via the option). Opt-in (`default: false`), prompted for
+  version and profile in the wizard; no preset selects it yet.
+- dcgen bug fix: `build_config` no longer mutates the caller's selection
+  spec — the `requires`/`requires_addons` closure is resolved on a copy,
+  and the pi materialization flag is returned explicitly instead of being
+  written back into the spec. Previously the wizard's save-as-preset
+  snapshot and `--preset X --show` captured the closure as explicit
+  selections: a wizard-created preset selecting usbip was saved with
+  `usb-cgroup` (hidden addon) listed explicitly, and `--show` leaked
+  auto-added `usbip` into the printed entry. Explicit selections only,
+  per policy. Generated output is byte-identical for all eleven presets
+  (diffed before/after); picoz80's catalog entry cleaned of the leaked
+  `usb-cgroup`.
+- `arm-embedded` apt group gains `libnewlib-arm-none-eabi` +
+  `libstdc++-arm-none-eabi-newlib`: Debian's `gcc-arm-none-eabi` does not
+  depend on its C-library/C++-stdlib runtime, so bare-metal builds failed
+  with missing headers/libs. Affects blackmagic, blepoolsensor, headunit,
+  silent-radio, witrn, picoz80 at their next regeneration.
+- Pi Herdr integration seed resolves session JSONL paths to host paths for this
+  fleet's `.devcontainer/pi` bind mounts: it asks Herdr for the pane's host
+  workspace, verifies that the workspace copy and `~/.pi` are the same mounted
+  directory inside the container, and reports the host-absolute path when the
+  transcript exists. Otherwise it retains the original container path. Reports
+  include a custom resume command (`herdr-devcontainer-status exec pi --session
+  <id>`) using Pi's session ID so Herdr can restore inside the devcontainer
+  independently of the host transcript path. This changes the seed only; live
+  configs require an operator-directed `--sync-pi` and Pi extension reload.
+- `pi-update-extensions` addon: runs `pi update --extensions -na` as a
+  postCreateCommand, so container creation npm-refreshes the extensions in
+  `~/.pi/agent/npm` (post-create is the earliest hook that sees the mounted
+  `~/.pi` — anything a feature writes there at build time is masked by the
+  pi-config bind). `-na` keeps the non-interactive create from hanging on
+  an approval prompt; updates land in the bind-mounted `~/.pi` and stay
+  container-local (`--sync-pi` is master→target only). Listed explicitly in
+  all presets rather than auto-selected via `requires_addons`, so a
+  container that must not touch the registry at create can drop it from its
+  preset. Existing repos pick it up at their next regeneration (operator's
+  call, per policy).
+
+## 2026-12-02
+
+- glasgow 0.1.2: native toolchain now also installs `fpga-icestorm` +
+  `fpga-icestorm-chipdb` — Glasgow's system-toolchain probe requires
+  icepack (and icetime needs the chipdb), so with only yosys/nextpnr the
+  probe failed with "examined: nix/builtin/system (missing icepack)".
+  Verified live in the agent-builder container: after installing the
+  packages, `glasgow build --rev C3 uart` produced a cached bitstream
+  (~/.cache/GlasgowEmbedded). Found by the agent in the
+  cisco-camera-control container.
+- glasgow 0.1.1: apt `libusb-1.0-0` added — the PyPI libusb1 wheel loads
+  the shared library via ctypes and bundles nothing (contrary to the
+  initial assumption), so `glasgow list` died in `usb1._libusb1` without
+  it. Verified live: with libusb installed the CLI enumerates; the node
+  opened but device `open()` still fails in this running container because
+  it predates the usb-cgroup device-cgroup rule — expected to resolve at
+  the next rebuild (agent-builder preset already carries usbip +
+  usb-cgroup).
+- Agent policy, recorded in AGENTS.md after an unsolicited refresh of two
+  dormant repo checkouts: `--refresh` / `--sync-features` / `--sync-pi`
+  never run without explicit direction, for any repo including this one.
+  Validation is read-only only (`--list`, `--dry-run`, `--verify`); drift
+  found by `--verify` is reported, not fixed.
+- Presets now carry explicit selections only: dependency-derived entries
+  (`usb-cgroup` everywhere; `usbip` in cisco-camera-control, where glasgow
+  pulls it) were stripped from catalog.json. Resolution already happens
+  inside `build_config` on every path (wizard, preset, `--modify`,
+  `--refresh`), so persisting resolvable entries froze stale catalog state
+  into presets. The cleanup exposed two genuinely stale repo configs:
+  blepoolsensor (pre-TZ, old `/dev/bus/usb` mount, `ghidramcp` pin) and
+  cpc-workspace (pre-usbip, `--device=/dev/bus/usb`) — both regenerated
+  from their presets, along with agent-builder and cisco-camera-control;
+  all four verify clean. Policy recorded in AGENTS.md (presets section)
+  and CATALOG.md (preset table footnote).
+- New `glasgow` feature: Glasgow Interface Explorer software (pipx from git
+  `main` at build time — upstream ships no PyPI releases or tags; package
+  lives in the `software/` subdirectory), native gateware toolchain by
+  default (apt yosys + nextpnr-ice40; `yowasp` WASM and `none` are options;
+  Glasgow probes nix/builtin/system in that order so PATH tools win when
+  the yowasp extra is absent), numpy/http extras opt-in, and a `glasgow`
+  agent skill. Hard `requires: usbip` — the uaccess udev rule upstream
+  ships is host-side only; in-container device access is the usbip
+  feature's mknod+chmod 666 path. Validated live in the agent-builder
+  container (install.sh end-to-end, `glasgow --version`, toolchain
+  detection); host still needs `usbip bind` to export the device.
+- pi-goal-x keybindings: the extension's `ctrl+shift+*` defaults are
+  unreachable here (kitty binds them for tab/viewport control, and the
+  host tmux layer doesn't encode Shift), so goal-x now ships rebound
+  dashboard keys — `alt+t` expand, `alt+j`/`alt+k` scroll, `alt+a` auditor
+  (free in Pi, ESC-prefixed through kitty/tmux). Seeded globally in
+  `pi-master/agent/pi-goal-x-settings.json` and copied to each managed
+  workspace's `.pi/pi-goal-x-settings.json`.
+
 ## 2026-11-30
 
 - Feature-carried agent skills, implemented: features may bundle

@@ -1,0 +1,26 @@
+{
+	"name": "ESP-IDF (Espressif IoT Development Framework)",
+	"id": "esp-idf",
+	"version": "1.0.0",
+	"description": "Installs ESP-IDF into /opt/esp-idf with toolchains and the Python venv under /opt/espressif (IDF_TOOLS_PATH) - nothing in $HOME. Source the env with '. /opt/esp-idf/export.sh' before idf.py.",
+	"options": {
+		"version": {
+			"type": "string",
+			"default": "5.4.4",
+			"description": "ESP-IDF version: git tag pin (installed as v<pin>) or 'latest' for the default branch."
+		},
+		"target": {
+			"type": "string",
+			"default": "esp32",
+			"description": "Target passed to ESP-IDF's install.sh (esp32 covers the esp32/s2/s3/c3 family; 'all' installs every toolchain)."
+		}
+	},
+	"containerEnv": {
+		"IDF_PATH": "/opt/esp-idf",
+		"IDF_TOOLS_PATH": "/opt/espressif"
+	},
+	"installsAfter": [
+		"ghcr.io/devcontainers/features/common-utils",
+		"ghcr.io/devcontainers/features/python:1"
+	]
+}
